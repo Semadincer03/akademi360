@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"github.com/Semadincer03/akademi360/db"
 	"github.com/Semadincer03/akademi360/models"
 	"database/sql"
@@ -18,15 +19,22 @@ func Register(c *fiber.Ctx) error {
 		return c.Status(400).SendString("Invalid input")
 	}
 
-	hash, _ := bcrypt.GenerateFromPassword([]byte(u.Password), 12)
-	_, err := db.DB.Exec(`INSERT INTO users (email, password, role) VALUES ($1, $2, $3)`,
+	hash, err := bcrypt.GenerateFromPassword([]byte(u.Password), 12)
+	if err != nil {
+		return c.Status(500).SendString("Error hashing password")
+	}
+
+	_, err = db.DB.Exec(`INSERT INTO users (email, password, role) VALUES ($1, $2, $3)`,
 		u.Email, string(hash), u.Role)
 	if err != nil {
-		return c.Status(500).SendString("Error creating user")
+		// Hata detayını logla ve response olarak gönder
+		fmt.Println("DB Insert Error:", err)
+		return c.Status(500).SendString("Error creating user: " + err.Error())
 	}
 
 	return c.SendStatus(201)
 }
+
 
 func Login(c *fiber.Ctx) error {
 	u := new(models.User)
